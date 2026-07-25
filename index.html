@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Dashboard Comercial</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #0A0E16;
+    --panel: #121826;
+    --panelAlt: #0E1420;
+    --border: #212C3D;
+    --steel: #5B8DEF;
+    --steelSoft: #5B8DEF33;
+    --gold: #C9A54A;
+    --goldSoft: #C9A54A22;
+    --text: #E8ECF3;
+    --muted: #8B96AA;
+    --faint: #5B6478;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body { font-family: Arial, "Segoe UI", sans-serif; }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+  .clickable { cursor: pointer; transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), filter 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease; }
+  .clickable:hover { filter: brightness(1.18); transform: scale(1.035); }
+  .clickable:active { transform: scale(0.94); transition: transform 0.06s ease; }
+  .month-hit { cursor: pointer; transition: fill 0.15s ease; }
+  #app { min-height: 100vh; padding-bottom: 32px; }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideInOnly {
+    from { transform: translateY(6px); }
+    to { transform: translateY(0); }
+  }
+  @keyframes popSelect {
+    0% { transform: translate(-50%, -50%) scale(0.75); }
+    55% { transform: translate(-50%, -50%) scale(1.18); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 6px var(--gold); }
+    50% { box-shadow: 0 0 16px var(--gold); }
+  }
+  @keyframes chipPop {
+    0% { transform: scale(0.6); opacity: 0; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes pulseFilter {
+    0%, 100% { filter: drop-shadow(0 0 2px var(--gold)); }
+    50% { filter: drop-shadow(0 0 9px var(--gold)); }
+  }
+  .pulse-select { animation: pulseFilter 1.6s ease-in-out infinite; }
+  .fade-in { animation: fadeSlideIn 0.35s ease both; }
+  .slide-in { animation: slideInOnly 0.3s ease both; }
+  .pop-select { animation: popSelect 0.35s cubic-bezier(.34,1.56,.64,1) both, pulseGlow 1.8s ease-in-out infinite; }
+  .chip-pop { animation: chipPop 0.3s cubic-bezier(.34,1.56,.64,1) both; }
+
+  .header {
+    background: linear-gradient(90deg, #0C1524 0%, #101B2C 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .header h1 { margin: 0; font-size: 22px; font-weight: 600; color: var(--text); }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-bar { width: 4px; height: 28px; background: var(--gold); }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    font-size: 12px; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px;
+  }
+  .filter-pill {
+    font-size: 12px; color: var(--gold); background: var(--goldSoft);
+    border: 1px solid var(--gold); border-radius: 6px; padding: 6px 12px; cursor: pointer;
+    white-space: nowrap; transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .filter-pill:hover { filter: brightness(1.2); transform: scale(1.04); }
+  .filter-pill:active { transform: scale(0.94); }
+  .clear-pill {
+    font-size: 12px; color: var(--muted); background: transparent;
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .clear-pill:hover { background: var(--panelAlt); transform: scale(1.04); }
+  .hint-bar {
+    padding: 0 32px; margin-bottom: 16px; font-size: 11.5px; color: var(--faint); font-style: italic;
+  }
+
+  .content { padding: 0 32px; display: flex; flex-direction: column; gap: 20px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; border-top: 2px solid var(--gold);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+  .kpi-label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .kpi-value { font-size: 26px; font-weight: 600; color: var(--text); }
+  .kpi-approx { font-size: 10px; color: var(--faint); margin-top: 4px; }
+
+  .row-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .row-1-1 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px 20px; display: flex; flex-direction: column; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .panel-title { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .panel-title .dash { width: 3px; height: 13px; background: var(--gold); display: inline-block; }
+  .panel-hint { font-size: 10.5px; color: var(--faint); font-style: italic; }
+
+  .legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; padding: 4px 0; transition: transform 0.15s ease; }
+  .legend-row:hover { transform: translateX(2px); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 8px; }
+
+  .brand-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; transition: transform 0.15s ease; }
+  .brand-row:hover { transform: translateX(2px); }
+  .brand-name { width: 130px; font-size: 11px; color: var(--text); flex-shrink: 0; text-align: right; }
+  .brand-track { flex: 1; background: var(--panelAlt); border-radius: 3px; height: 14px; position: relative; }
+  .brand-fill { height: 100%; border-radius: 3px; background: var(--gold); transition: width 0.5s cubic-bezier(.22,1,.36,1); }
+  .brand-value { width: 62px; font-size: 11px; color: var(--muted); text-align: right; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const TOTAL = 548.5;
+
+const revenueData = [
+  { mes: "jan/22", valor: 4.0 },
+  { mes: "fev/22", valor: 4.5 },
+  { mes: "mar/22", valor: 5.0 },
+  { mes: "abr/22", valor: 5.3 },
+  { mes: "mai/22", valor: 5.7 },
+  { mes: "jun/22", valor: 6.0 },
+  { mes: "jul/22", valor: 5.8 },
+  { mes: "ago/22", valor: 5.7 },
+  { mes: "set/22", valor: 5.5 },
+  { mes: "out/22", valor: 5.3 },
+  { mes: "nov/22", valor: 5.2 },
+  { mes: "dez/22", valor: 5.0 },
+  { mes: "jan/23", valor: 23.0 },
+  { mes: "fev/23", valor: 20.5 },
+  { mes: "mar/23", valor: 18.0 },
+  { mes: "abr/23", valor: 16.7 },
+  { mes: "mai/23", valor: 15.3 },
+  { mes: "jun/23", valor: 14.0 },
+  { mes: "jul/23", valor: 14.7 },
+  { mes: "ago/23", valor: 15.3 },
+  { mes: "set/23", valor: 16.0 },
+  { mes: "out/23", valor: 17.0 },
+  { mes: "nov/23", valor: 18.0 },
+  { mes: "dez/23", valor: 19.0 },
+  { mes: "jan/24", valor: 20.0 },
+  { mes: "fev/24", valor: 19.0 },
+  { mes: "mar/24", valor: 18.0 },
+  { mes: "abr/24", valor: 19.7 },
+  { mes: "mai/24", valor: 21.3 },
+  { mes: "jun/24", valor: 23.0 },
+  { mes: "jul/24", valor: 23.3 },
+  { mes: "ago/24", valor: 23.7 },
+  { mes: "set/24", valor: 24.0 },
+  { mes: "out/24", valor: 24.5 },
+  { mes: "nov/24", valor: 25.0 },
+  { mes: "dez/24", valor: 20.0 },
+  { mes: "jan/25", valor: 15.0 },
+];
+
+const genderData = [
+  { name: "Feminino", value: 1.17, pct: 55.2, color: "#5B8DEF" },
+  { name: "Masculino", value: 0.95, pct: 44.8, color: "#C9A54A" },
+];
+
+const brandData = [
+  { name: "Contoso", valor: 223.9 },
+  { name: "Northwind Traders", valor: 116.7 },
+  { name: "Litware", valor: 109.4 },
+  { name: "Southridge Video", valor: 37.5 },
+  { name: "Tailspin Toys", valor: 31.9 },
+  { name: "Fabrikam", valor: 9.2 },
+  { name: "Adventure Works", valor: 8.3 },
+  { name: "Wide World Importers", valor: 6.1 },
+  { name: "Proseware", valor: 3.2 },
+  { name: "The Phone Company", valor: 2.0 },
+  { name: "A. Datum", valor: 0.3 },
+];
+
+// mapa desenhado à mão (sem depender de internet) -- silhuetas simplificadas
+const continentPaths = {
+  "América do Norte": "M6,22 L18,16 L26,20 L28,28 L24,34 L26,40 L20,46 L14,44 L10,38 L4,34 L2,28 Z",
+  "América do Sul": "M20,52 L27,50 L30,58 L28,70 L24,80 L20,78 L18,64 L18,56 Z",
+  "Europa": "M46,18 L54,14 L60,18 L58,24 L52,26 L46,24 Z",
+  "África": "M46,28 L58,26 L62,36 L60,52 L54,64 L48,62 L44,48 L44,36 Z",
+  "Ásia": "M60,14 L82,12 L90,20 L86,30 L76,34 L68,32 L60,26 L58,20 Z",
+  "Austrália": "M78,66 L90,64 L94,72 L88,78 L78,76 Z",
+};
+
+const continents = [
+  { name: "América do Norte", x: 15, y: 30, r: 30, weight: 0.45 },
+  { name: "Europa", x: 53, y: 20, r: 20, weight: 0.28 },
+  { name: "Ásia", x: 73, y: 22, r: 13, weight: 0.15 },
+  { name: "Austrália", x: 85, y: 71, r: 17, weight: 0.12 },
+];
+
+const genderOverrides = {
+  Masculino: { receita: 245.6, produtos: 0.9485, clientes: 8.26, ticket: 478.79 },
+  Feminino: { receita: 302.9, produtos: 1.1715, clientes: 10.22, ticket: 478.55 },
+};
+const kpisBase = { receita: 548.5, produtos: 2.12, clientes: 18.48 };
+
+function buildRows() {
+  const totalMes = revenueData.reduce((s, x) => s + x.valor, 0);
+  const mW = revenueData.map((d) => d.valor / totalMes);
+  const cW = continents.map((c) => c.weight);
+  const bW = brandData.map((b) => b.valor / TOTAL);
+  const gW = genderData.map((g) => g.pct / 100);
+  const rows = [];
+  revenueData.forEach((m, mi) => {
+    continents.forEach((c, ci) => {
+      brandData.forEach((b, bi) => {
+        genderData.forEach((g, gi) => {
+          rows.push({ mes: m.mes, continente: c.name, marca: b.name, genero: g.name, valor: TOTAL * mW[mi] * cW[ci] * bW[bi] * gW[gi] });
+        });
+      });
+    });
+  });
+  return rows;
+}
+const ROWS = buildRows();
+
+function groupSum(rows, dim) {
+  const map = new Map();
+  rows.forEach((r) => map.set(r[dim], (map.get(r[dim]) || 0) + r.valor));
+  return map;
+}
+
+// aplica um conjunto de filtros {dim,value}[] -- OR dentro da mesma dimensão, AND entre dimensões diferentes
+function applyFilters(rows, filts) {
+  if (!filts.length) return rows;
+  const byDim = {};
+  filts.forEach((f) => {
+    if (!byDim[f.dim]) byDim[f.dim] = new Set();
+    byDim[f.dim].add(f.value);
+  });
+  const dims = Object.keys(byDim);
+  return rows.filter((r) => dims.every((d) => byDim[d].has(r[d])));
+}
+
+let filters = []; // [{ dim, value }]
+
+function toggleFilter(e, dim, value) {
+  const multi = e && (e.ctrlKey || e.metaKey);
+  if (multi) {
+    const idx = filters.findIndex((f) => f.dim === dim && f.value === value);
+    if (idx >= 0) filters.splice(idx, 1);
+    else filters.push({ dim, value });
+  } else {
+    const isOnly = filters.length === 1 && filters[0].dim === dim && filters[0].value === value;
+    filters = isOnly ? [] : [{ dim, value }];
+  }
+  render();
+}
+window.toggleFilter = toggleFilter;
+window.removeFilter = (dim, value) => {
+  filters = filters.filter((f) => !(f.dim === dim && f.value === value));
+  render();
+};
+window.clearFilter = () => { filters = []; render(); };
+
+function fmtProdutos(mi) {
+  return mi >= 1 ? mi.toFixed(2) + " Mi" : (mi * 1000).toFixed(2) + " Mil";
+}
+
+function render() {
+  const isSel = (d, v) => filters.some((f) => f.dim === d && f.value === v);
+  const dimHasFilter = (d) => filters.some((f) => f.dim === d);
+
+  const filteredRowsAll = applyFilters(ROWS, filters);
+  const ratio = filters.length ? filteredRowsAll.reduce((s, r) => s + r.valor, 0) / TOTAL : 1;
+
+  // agregação por dimensão, ignorando os filtros da própria dimensão (pra continuar mostrando todas as categorias)
+  function aggFor(dim) {
+    const others = filters.filter((f) => f.dim !== dim);
+    const src = applyFilters(ROWS, others);
+    return groupSum(src, dim);
+  }
+
+  const activeGenderOverride = filters.length === 1 && filters[0].dim === "genero" ? genderOverrides[filters[0].value] : null;
+  const trueRatio = activeGenderOverride ? activeGenderOverride.receita / TOTAL : ratio;
+  const crossScale = activeGenderOverride && ratio ? trueRatio / ratio : 1;
+  const isApprox = filters.length > 0 && !activeGenderOverride;
+
+  // mês
+  const monthMap = aggFor("mes");
+  const monthChart = revenueData.map((d) => ({
+    mes: d.mes,
+    valor: !filters.length ? d.valor : (monthMap.get(d.mes) || 0) * crossScale,
+  }));
+
+  // gênero
+  const genderMap = aggFor("genero");
+  const genderChart = genderData.map((d) => ({ ...d, live: !filters.length ? d.value : (genderMap.get(d.name) || 0) }));
+  const genderTotalLive = genderChart.reduce((s, d) => s + d.live, 0);
+
+  // marca
+  const brandMap = aggFor("marca");
+  const brandChart = brandData
+    .map((d) => ({ name: d.name, valor: !filters.length ? d.valor : (brandMap.get(d.name) || 0) * crossScale }))
+    .sort((a, b) => b.valor - a.valor);
+
+  // continente
+  const contMap = aggFor("continente");
+
+  const kpis = activeGenderOverride
+    ? [
+        ["Receita", "$" + activeGenderOverride.receita.toFixed(1) + " Mi"],
+        ["Produtos vendidos", fmtProdutos(activeGenderOverride.produtos)],
+        ["Ticket médio", "$" + activeGenderOverride.ticket.toFixed(2)],
+        ["Qtd. clientes", activeGenderOverride.clientes.toFixed(2) + " Mil"],
+      ]
+    : [
+        ["Receita", "$" + (kpisBase.receita * ratio).toFixed(1) + " Mi"],
+        ["Produtos vendidos", fmtProdutos(kpisBase.produtos * ratio)],
+        ["Ticket médio", "$478.65"],
+        ["Qtd. clientes", (kpisBase.clientes * ratio).toFixed(2) + " Mil"],
+      ];
+
+  // ---- SVG do gráfico de área (mês) ----
+  const W = 640, H = 220, padL = 34, padR = 10, padT = 14, padB = 24;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxV = Math.max(...monthChart.map((d) => d.valor), 1);
+  const stepX = plotW / (monthChart.length - 1);
+  const pts = monthChart.map((d, i) => ({
+    x: padL + i * stepX,
+    y: padT + plotH - (d.valor / maxV) * plotH,
+    ...d,
+  }));
+  const linePath = "M" + pts.map((p) => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" L");
+  const areaPath = linePath + ` L${pts[pts.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+  const barW = stepX * 0.9;
+
+  const monthSVG = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:230px;">
+      <defs>
+        <linearGradient id="steelFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#5B8DEF" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#5B8DEF" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      ${[0, 0.25, 0.5, 0.75, 1].map((f) => `<line x1="${padL}" y1="${padT + plotH * f}" x2="${W - padR}" y2="${padT + plotH * f}" stroke="#212C3D" stroke-dasharray="3 3" />`).join("")}
+      <path d="${areaPath}" fill="url(#steelFill)" />
+      <path d="${linePath}" fill="none" stroke="#5B8DEF" stroke-width="2" />
+      ${pts.map((p, i) => `
+        <rect class="month-hit" x="${(p.x - barW / 2).toFixed(1)}" y="${padT}" width="${barW.toFixed(1)}" height="${plotH}"
+          fill="${isSel("mes", p.mes) ? "#C9A54A33" : "transparent"}"
+          onclick="toggleFilter(event,'mes','${p.mes}')"><title>${p.mes}: $${p.valor.toFixed(1)} Mi</title></rect>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel("mes", p.mes) ? 4 : 2.2}" fill="${isSel("mes", p.mes) ? "#C9A54A" : "#5B8DEF"}" />
+        ${isSel("mes", p.mes) ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" font-size="10" fill="#C9A54A" text-anchor="middle" font-family="Consolas,monospace" font-weight="600">$${p.valor.toFixed(1)}Mi</text>` : ""}
+        ${i % 3 === 0 ? `<text x="${p.x.toFixed(1)}" y="${H - 6}" font-size="8.5" fill="#8B96AA" text-anchor="middle" font-family="Consolas,monospace">${p.mes}</text>` : ""}
+      `).join("")}
+    </svg>`;
+
+  // ---- SVG donut (gênero) ----
+  const cx = 90, cy = 90, rO = 78, rI = 52;
+  let angleAcc = -90;
+  const donutSegs = genderChart.map((d) => {
+    const frac = genderTotalLive ? d.live / genderTotalLive : 0;
+    const angle = frac * 360;
+    const seg = describeDonutSeg(cx, cy, rO, rI, angleAcc, angleAcc + angle);
+    angleAcc += angle;
+    const dimmed = dimHasFilter("genero") && !isSel("genero", d.name);
+    return `<path class="clickable${!dimmed && isSel("genero", d.name) ? " pulse-select" : ""}" d="${seg}" fill="${d.color}" opacity="${dimmed ? 0.3 : 1}" onclick="toggleFilter(event,'genero','${d.name}')" style="transition: opacity 0.2s ease;" />`;
+  }).join("");
+  const donutSVG = `<svg viewBox="0 0 180 180" style="width:100%;height:180px;display:block;margin:0 auto;">${donutSegs}</svg>`;
+
+  function describeDonutSeg(cx, cy, rO, rI, a0, a1) {
+    const toXY = (r, a) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
+    const [x0, y0] = toXY(rO, a0), [x1, y1] = toXY(rO, a1);
+    const [x2, y2] = toXY(rI, a1), [x3, y3] = toXY(rI, a0);
+    const large = a1 - a0 > 180 ? 1 : 0;
+    return `M${x0},${y0} A${rO},${rO} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${rI},${rI} 0 ${large} 0 ${x3},${y3} Z`;
+  }
+
+  // ---- mapa continentes ----
+  const mapSVG = `
+    <div style="position:relative;width:100%;height:230px;background:#0d1e33;border-radius:8px;border:1px solid #212C3D;overflow:hidden;">
+      <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;">
+        ${Object.entries(continentPaths).map(([, d]) => `<path d="${d}" fill="#1c2940" opacity="0.9"/>`).join("")}
+      </svg>
+      ${continents.map((c) => {
+        const value = (contMap.get(c.name) || 0) * crossScale;
+        const selected = isSel("continente", c.name);
+        const dimmed = dimHasFilter("continente") && !selected;
+        return `
+          <div class="clickable${selected ? " pop-select" : ""}" onclick="toggleFilter(event,'continente','${c.name}')" style="position:absolute;left:${c.x}%;top:${c.y}%;transform:translate(-50%,-50%);width:${c.r}px;height:${c.r}px;border-radius:50%;background:${selected ? "#C9A54A55" : "#5B8DEF33"};border:1.5px solid ${selected ? "#C9A54A" : "#5B8DEF"};opacity:${dimmed ? 0.35 : 1};transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;">
+            <span style="position:absolute;top:${c.r + 4}px;left:50%;transform:translateX(-50%);font-size:10.5px;color:#E8ECF3;white-space:nowrap;font-weight:500;text-shadow:0 1px 3px #000;">${c.name}</span>
+            <span class="mono" style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;color:#C9A54A;white-space:nowrap;">$${value.toFixed(1)}Mi</span>
+          </div>`;
+      }).join("")}
+    </div>`;
+
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div class="header">
+      <div class="header-left">
+        <div class="header-bar"></div>
+        <h1>Dashboard comercial</h1>
+      </div>
+      <div class="header-right">
+        ${filters.map((f) => `<div class="filter-pill chip-pop" onclick="removeFilter('${f.dim}','${f.value}')">${f.value} ✕</div>`).join("")}
+        ${filters.length > 1 ? `<div class="clear-pill chip-pop" onclick="clearFilter()">Limpar tudo</div>` : ""}
+        <div class="pill mono">Ano fiscal 2022&nbsp;&ndash;&nbsp;2025</div>
+      </div>
+    </div>
+    <div class="hint-bar">Clique pra filtrar um item. Segure <b>Ctrl</b> (ou <b>Cmd</b> no Mac) e clique pra combinar vários filtros ao mesmo tempo.${isApprox ? " Com mais de um filtro combinado, os valores são estimados proporcionalmente (sem base linha a linha real)." : ""}</div>
+    <div class="content">
+      <div class="kpi-grid">
+        ${kpis.map(([label, value], i) => `
+          <div class="kpi-card fade-in" style="animation-delay:${i * 40}ms;">
+            <div class="kpi-label">${label}</div>
+            <div class="kpi-value mono">${value}</div>
+          </div>`).join("")}
+      </div>
+
+      <div class="row-2-1">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><span class="dash"></span>Faturamento total por ano e mês</div>
+            <div class="panel-hint">clique / ctrl+clique numa faixa</div>
+          </div>
+          ${monthSVG}
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><span class="dash"></span>Total de vendas por gênero</div>
+            <div class="panel-hint">clique / ctrl+clique numa fatia</div>
+          </div>
+          ${donutSVG}
+          <div style="margin-top:8px;">
+            ${genderChart.map((d) => {
+              const pct = genderTotalLive ? ((d.live / genderTotalLive) * 100).toFixed(1) : "0.0";
+              const dimmed = dimHasFilter("genero") && !isSel("genero", d.name);
+              return `
+                <div class="legend-row clickable slide-in" onclick="toggleFilter(event,'genero','${d.name}')" style="opacity:${dimmed ? 0.4 : 1};">
+                  <span style="color:#E8ECF3;"><span class="legend-dot" style="background:${d.color};"></span>${d.name}</span>
+                  <span class="mono" style="color:#8B96AA;">${d.live.toFixed(2)} Mi (${pct}%)</span>
+                </div>`;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="row-1-1">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><span class="dash"></span>Faturamento total por continente</div>
+            <div class="panel-hint">clique / ctrl+clique numa bolha</div>
+          </div>
+          ${mapSVG}
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title"><span class="dash"></span>Faturamento total por marca</div>
+            <div class="panel-hint">clique / ctrl+clique numa barra</div>
+          </div>
+          <div style="margin-top:4px;">
+            ${(() => {
+              const max = brandChart[0] ? brandChart[0].valor : 1;
+              return brandChart.map((b, i) => {
+                const selected = isSel("marca", b.name);
+                const dimmed = dimHasFilter("marca") && !selected;
+                return `
+                  <div class="brand-row clickable slide-in" style="opacity:${dimmed ? 0.35 : 1};animation-delay:${i * 25}ms;" onclick="toggleFilter(event,'marca','${b.name}')">
+                    <div class="brand-name">${b.name}</div>
+                    <div class="brand-track"><div class="brand-fill${selected ? " pulse-select" : ""}" style="width:${Math.max((b.valor / max) * 100, 1.5)}%;"></div></div>
+                    <div class="brand-value mono">$${b.valor.toFixed(1)}Mi</div>
+                  </div>`;
+              }).join("");
+            })()}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
